@@ -31,3 +31,84 @@ build/
 
 ### VS Code ###
 .vscode/
+# =========================================================================
+# SPRING BOOT & BUILD TOOLS
+# =========================================================================
+
+# Maven target directory (compiled code and packages)
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.next
+pom.xml.versionsBackup
+release.properties
+
+# Gradle build directory and cache
+build/
+.gradle/
+/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Maven wrapper exclusion bypass (keeps the wrapper jar tracked if used)
+!.mvn/wrapper/maven-wrapper.jar
+
+# Log files
+*.log
+logs/
+
+# =========================================================================
+# IDE & INTEGRATION TOOLS
+# =========================================================================
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse / Spring Tool Suite (STS)
+.metadata/
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache/
+*.tmp
+*.bak
+
+# Visual Studio Code
+.vscode/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# =========================================================================
+# CONFIGURATION & SENSITIVE DATA (SECRETS)
+# =========================================================================
+
+# Local configuration overrides (Never commit database passwords or API keys!)
+*.properties.local
+*.yml.local
+*.yaml.local
+.env
+.env.local
+
+# =========================================================================
+# SYSTEM FILES
+# =========================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Ehthumbs.db
+Desktop.ini
