@@ -1,0 +1,12 @@
+target/
+.env
+.env.local
+.git/
+.gitignore
+.mvn/
+mvnw
+mvnw.cmd
+.vscode/
+.idea/
+*.log
+postgresql://devpilot_db_wzmd_user:z0JQHqbrNp2s7OiTlVFTxMrjyzmzkEXh@dpg-dafa850n74is7393mo60-a/devpilot_db_wzmd
