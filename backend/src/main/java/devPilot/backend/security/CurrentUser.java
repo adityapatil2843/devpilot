@@ -15,4 +15,12 @@ public class CurrentUser {
         }
         return principal;
     }
+
+    public AppUserPrincipal get() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof AppUserPrincipal principal)) {
+            return null;
+        }
+        return principal;
+    }
 }

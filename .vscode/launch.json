@@ -8,7 +8,7 @@
             "mainClass": "devPilot.backend.BackendApplication",
             "projectName": "backend",
             "args": "",
-            "envFile": "${workspaceFolder}/.env"
+            "envFile": "${workspaceFolder}/backend/.env"
         }
     ]
 }

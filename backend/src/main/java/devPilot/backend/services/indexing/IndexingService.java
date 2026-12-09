@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 import org.springframework.ai.document.Document;
@@ -32,6 +34,8 @@ import lombok.extern.slf4j.Slf4j;
 public class IndexingService {
     private static final int VECTOR_BATCH_SIZE = 32;
     private static final int PROGRESS_EVERY_N_FILES = 5;
+    private static final Pattern RETRY_AFTER_PATTERN = Pattern.compile("Please retry in ([0-9.]+)s", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_EMBEDDING_RETRIES = 5;
 
     private final RepositoryRepository repositoryRepository;
     private final UserService userService;
@@ -96,12 +100,13 @@ public class IndexingService {
                 List<Document> chunks = codeChunker.chunkFile(repoId.toString(), path, content);
                 batch.addAll(chunks);
                 totalChunks += chunks.size();
-                if (batch.size() >= VECTOR_BATCH_SIZE) {
-                    vectorStore.add(batch);
-                    batch.clear();
-                }
             } catch (Exception ex) {
                 log.warn("Skipping file {} in {}: {}", path, repo.getFullName(), ex.getMessage());
+            }
+
+            if (batch.size() >= VECTOR_BATCH_SIZE) {
+                addVectorsWithRetry(batch, repoId);
+                batch.clear();
             }
 
             processed++;
@@ -112,10 +117,56 @@ public class IndexingService {
         }
 
         if (!batch.isEmpty()) {
-            vectorStore.add(batch);
+            addVectorsWithRetry(batch, repoId);
+            batch.clear();
         }
 
         markReady(repoId, filePaths.size(), processed, totalChunks, repo.getFullName());
+    }
+
+    private void addVectorsWithRetry(List<Document> batch, UUID repoId) {
+        if (batch.isEmpty()) {
+            return;
+        }
+        int attempt = 0;
+        while (true) {
+            try {
+                vectorStore.add(batch);
+                return;
+            } catch (Exception ex) {
+                attempt++;
+                String msg = ex.getMessage() != null ? ex.getMessage() : "";
+                boolean isRateLimit = msg.contains("429")
+                        || msg.toLowerCase().contains("quota exceeded")
+                        || msg.toLowerCase().contains("rate limit");
+
+                if (!isRateLimit || attempt > MAX_EMBEDDING_RETRIES) {
+                    throw ex;
+                }
+
+                long waitSeconds = 45;
+                Matcher matcher = RETRY_AFTER_PATTERN.matcher(msg);
+                if (matcher.find()) {
+                    try {
+                        waitSeconds = (long) Math.ceil(Double.parseDouble(matcher.group(1))) + 2;
+                    } catch (NumberFormatException ignored) {
+                        waitSeconds = 45;
+                    }
+                } else {
+                    waitSeconds = 30L * attempt;
+                }
+
+                log.warn("AI embedding rate limit hit (429) for repo {}. Waiting {}s before retry (attempt {}/{})...",
+                        repoId, waitSeconds, attempt, MAX_EMBEDDING_RETRIES);
+
+                try {
+                    Thread.sleep(waitSeconds * 1000L);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted while waiting for embedding rate limit retry", ie);
+                }
+            }
+        }
     }
 
 

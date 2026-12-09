@@ -19,14 +19,20 @@ public class GithubOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
-        OAuth2User githubUser = delegate.loadUser(userRequest);
+        try {
+            OAuth2User githubUser = delegate.loadUser(userRequest);
 
-        String accessToken = userRequest.getAccessToken().getTokenValue();
-        String scopes = userRequest.getAccessToken().getScopes() != null
-                ? String.join(",", userRequest.getAccessToken().getScopes())
-                : "read:user,repo";
-    
-         User user = userService.upsertFromGitHub(githubUser.getAttributes() , accessToken , scopes);
-         return new AppUserPrincipal(user , githubUser.getAttributes());
-            }
+            String accessToken = userRequest.getAccessToken().getTokenValue();
+            String scopes = userRequest.getAccessToken().getScopes() != null
+                    ? String.join(",", userRequest.getAccessToken().getScopes())
+                    : "read:user,repo";
+        
+            User user = userService.upsertFromGitHub(githubUser.getAttributes(), accessToken, scopes);
+            return new AppUserPrincipal(user, githubUser.getAttributes());
+        } catch (Exception e) {
+            System.err.println("❌ [GithubOAuth2UserService Error] " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
 }

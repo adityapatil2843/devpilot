@@ -19,23 +19,31 @@ export function setAuthCookie(authed: boolean) {
 }
 
 
-export function useCurrentUser(){
-    return useQuery({
-        queryKey: queryKeys.auth.me(),
-        queryFn: async()=>{
-            try {
-                const user = await api.me();
-                setAuthCookie(true);
-                return user;
-            } catch (error) {
-                setAuthCookie(false);
-                throw error;
-            }
-
-        },
-         staleTime: 5 * 60 * 1000,
+export function useCurrentUser(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.auth.me(),
+    queryFn: async () => {
+      try {
+        const user = await api.me();
+        if (user) {
+          setAuthCookie(true);
+          return user;
+        } else {
+          setAuthCookie(false);
+          return null;
+        }
+      } catch (error) {
+        setAuthCookie(false);
+        if (error instanceof ApiError && error.status === 401) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    enabled: options?.enabled ?? true,
+    staleTime: 5 * 60 * 1000,
     retry: false,
-    })
+  });
 }
 
 export function useLogout() {

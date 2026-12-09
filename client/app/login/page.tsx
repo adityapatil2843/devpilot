@@ -20,7 +20,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { getGithubLoginUrl } from '@/lib/api';
-import { useCurrentUser } from '@/hooks/use-auth';
+import { useCurrentUser, AUTH_COOKIE } from '@/hooks/use-auth';
 
 function LoginLoading(){
     return (
@@ -31,11 +31,15 @@ function LoginLoading(){
 }
 
 const LoginContent = () => {
-     const params = useSearchParams();
+  const params = useSearchParams();
   const router = useRouter();
   const error = params.get("error");
   const next = params.get("next") || "/dashboard";
-  const { data: user, isLoading } = useCurrentUser();
+
+  const hasAuth =
+    typeof document !== "undefined" &&
+    document.cookie.includes(`${AUTH_COOKIE}=1`);
+  const { data: user, isLoading } = useCurrentUser({ enabled: hasAuth });
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -74,7 +78,13 @@ const LoginContent = () => {
               <Alert variant="destructive">
                 <AlertCircle />
                 <AlertTitle>Sign-in failed</AlertTitle>
-                <AlertDescription>Please try again.</AlertDescription>
+                <AlertDescription>
+                  {error === "oauth_failed"
+                    ? "GitHub rejected the credentials. Please verify your GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in backend/.env."
+                    : error === "session"
+                    ? "Session could not be verified after GitHub login."
+                    : "Please try again."}
+                </AlertDescription>
               </Alert>
             )}
 

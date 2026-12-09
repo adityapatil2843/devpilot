@@ -29,7 +29,10 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me() {
-        AppUserPrincipal principal = currentUser.require();
+        AppUserPrincipal principal = currentUser.get();
+        if (principal == null) {
+            return ResponseEntity.ok(null);
+        }
         User user = principal.getUser();
         return ResponseEntity.ok(new UserResponse(
                 user.getId(),

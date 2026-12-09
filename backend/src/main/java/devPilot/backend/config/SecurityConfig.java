@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/login-url",
+                                "/api/auth/me",
                                 "/oauth2/**",
                                 "/login/oauth2/**",
                                 "/error")
@@ -67,16 +68,23 @@ public class SecurityConfig {
     @Bean
     AuthenticationSuccessHandler oauth2SuccessHandler(
             @Value("${app.frontend-url}") String frontendUrl) {
-        SimpleUrlAuthenticationSuccessHandler handler = new SimpleUrlAuthenticationSuccessHandler();
-        handler.setDefaultTargetUrl(frontendUrl + "/auth/callback");
-        return handler;
+        return (request, response, authentication) -> {
+            String serverName = request.getServerName();
+            boolean isLocal = "localhost".equalsIgnoreCase(serverName) || "127.0.0.1".equals(serverName);
+            String targetBase = isLocal ? "http://localhost:3000" : frontendUrl;
+            response.sendRedirect(targetBase + "/auth/callback");
+        };
     }
 
     @Bean
     AuthenticationFailureHandler oauth2FailureHandler(
             @Value("${app.frontend-url}") String frontendUrl) {
-        SimpleUrlAuthenticationFailureHandler handler = new SimpleUrlAuthenticationFailureHandler();
-        handler.setDefaultFailureUrl(frontendUrl + "/login?error=oauth_failed");
-        return handler;
+        return (request, response, exception) -> {
+            System.err.println("❌ [OAuth2 Failure] " + exception.getClass().getSimpleName() + ": " + exception.getMessage());
+            String serverName = request.getServerName();
+            boolean isLocal = "localhost".equalsIgnoreCase(serverName) || "127.0.0.1".equals(serverName);
+            String targetBase = isLocal ? "http://localhost:3000" : frontendUrl;
+            response.sendRedirect(targetBase + "/login?error=oauth_failed");
+        };
     }
 }
